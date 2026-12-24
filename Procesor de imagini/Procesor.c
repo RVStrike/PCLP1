@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <stdio.h>
 #include "bmp_io_rgb.h"
 #include <stdlib.h>
@@ -13,7 +14,7 @@ void border(unsigned char ***img, int left, int right, int top, int bottom, int 
             img[bottom-j][i][2] = 0;
         }
     }
-    
+
     for (int i = top; i <= bottom; i++) {
         for (int j = 0; j < k; j++) {
             img[i][left+j][0] = 255;
@@ -58,7 +59,7 @@ unsigned char ***crop(unsigned char ***img, int left, int right, int top, int bo
             free(img[i][j]);
         }
     }
-    
+
     for (int i = 0; i < *N; i++) {
         free(img[i]);
     }
@@ -131,7 +132,7 @@ unsigned char ***instagram(unsigned char ***img, int *N, int *M) {
         collor3 = collor3 / *M;
         collor4 = collor4 / *M;
         collor5 = collor5 / *M;
-        
+
         for (int i = 0; i < (S-*N)/2; i++) {
             for (int j = 0; j < S; j++) {
                 img2[i][j][0] = collor0;
@@ -175,7 +176,7 @@ unsigned char ***instagram(unsigned char ***img, int *N, int *M) {
         collor3 = collor3 / *N;
         collor4 = collor4 / *N;
         collor5 = collor5 / *N;
-        
+
         for (int i = 0; i < S; i++) {
             for (int j = 0; j < (S-*M)/2; j++) {
                 img2[i][j][0] = collor0;
@@ -208,7 +209,7 @@ unsigned char ***instagram(unsigned char ***img, int *N, int *M) {
             free(img[i][j]);
         }
     }
-    
+
     for (int i = 0; i < *N; i++) {
         free(img[i]);
     }
@@ -221,11 +222,51 @@ unsigned char ***instagram(unsigned char ***img, int *N, int *M) {
     return img2;
 }
 
+void paste_image(unsigned char*** base_img, int N_base, int M_base, unsigned char ***paste_img, int N_paste, int M_paste, int x, int y) {
+	int N, M;
+	M = x+M_paste < M_base ? x + M_paste : M_base;
+	N = y+N_paste < N_base ? y + N_paste : N_base;
+
+	for(int i = y, i1 = 0; i < N; i++, i1++) {
+		for(int j = x, j1 = 0; j < M; j++, j1++) {
+			base_img[i][j][0] = paste_img[i1][j1][0];
+			base_img[i][j][1] = paste_img[i1][j1][1];
+			base_img[i][j][2] = paste_img[i1][j1][2];
+		}
+	}
+}
+
 int main(void) {
     int N, M;
     int left, right, top, bottom, k;
     int action;
     unsigned char ***img = bmp_read("alpaca.bmp", &N, &M);
+
+    int N_paste, M_paste;
+    unsigned char ***img_paste = bmp_read("paste.bmp", &N_paste, &M_paste);
+
+    FILE* fin = fopen("Functii.in", "r");
+    if(!fin) {
+    	perror("Error opening file");
+    return 1;
+    }
+
+    size_t capacity = 16;
+    size_t size = 0;
+    char* file = malloc(capacity * sizeof(char));
+    for (int i =0; ; i++) {
+    	file[size++] = (char)fgetc(fin);
+     	if(size == capacity) {
+      		capacity *= 2;
+        	char* temp = realloc(file, capacity);
+         	if(!temp) {
+          		free(file);
+          		return 1;
+          	}
+      	}
+    }
+
+
     if (!img) {
         return 1;
     }
@@ -245,7 +286,8 @@ int main(void) {
         printf("Write width of border\n");
         scanf("%d", &k);
         border(img, left, right, top, bottom, k);
-    } else if (action==2) {
+    }
+    else if (action==2) {
         printf("Write left coordonate\n");
         scanf("%d", &left);
         printf("Write right coordonate\n");
@@ -255,11 +297,14 @@ int main(void) {
         printf("Write bottom coordonate\n");
         scanf("%d", &bottom);
         img = crop(img, left, right, top, bottom, &N, &M);
-    } else if (action==3) {
-        recollor(img, N, M); 
-    } else if (action==4) {
+    }
+    else if (action==3) {
+        recollor(img, N, M);
+    }
+    else if (action==4) {
         img = instagram(img, &N, &M);
-    } else {
+    }
+    else {
         return 1;
     }
 
@@ -270,7 +315,7 @@ int main(void) {
             free(img[i][j]);
         }
     }
-    
+
     for (int i = 0; i < N; i++) {
         free(img[i]);
     }
